@@ -66,31 +66,31 @@ Deferred to a future phase.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATA-01 | Pending roadmap | Pending |
-| DATA-02 | Pending roadmap | Pending |
-| DATA-03 | Pending roadmap | Pending |
-| DATA-04 | Pending roadmap | Pending |
-| SYNC-01 | Pending roadmap | Pending |
-| SYNC-02 | Pending roadmap | Pending |
-| DASH-01 | Pending roadmap | Pending |
-| DASH-02 | Pending roadmap | Pending |
-| DASH-03 | Pending roadmap | Pending |
-| CRUD-01 | Pending roadmap | Pending |
-| CRUD-02 | Pending roadmap | Pending |
-| BACK-01 | Pending roadmap | Pending |
-| BACK-02 | Pending roadmap | Pending |
-| BACK-03 | Pending roadmap | Pending |
-| ARCH-01 | Pending roadmap | Pending |
-| UI-01 | Pending roadmap | Pending |
-| TEST-01 | Pending roadmap | Pending |
-| TEST-02 | Pending roadmap | Pending |
-| TEST-03 | Pending roadmap | Pending |
+| DATA-01 | Phase 1 - Shared Data Foundation | Pending |
+| DATA-02 | Phase 1 - Shared Data Foundation | Pending |
+| DATA-03 | Phase 1 - Shared Data Foundation | Pending |
+| DATA-04 | Phase 1 - Shared Data Foundation | Pending |
+| ARCH-01 | Phase 1 - Shared Data Foundation | Pending |
+| SYNC-01 | Phase 2 - Shared Module Workflows | Pending |
+| SYNC-02 | Phase 2 - Shared Module Workflows | Pending |
+| DASH-01 | Phase 2 - Shared Module Workflows | Pending |
+| DASH-02 | Phase 2 - Shared Module Workflows | Pending |
+| DASH-03 | Phase 2 - Shared Module Workflows | Pending |
+| CRUD-01 | Phase 2 - Shared Module Workflows | Pending |
+| CRUD-02 | Phase 2 - Shared Module Workflows | Pending |
+| BACK-01 | Phase 3 - Data Safety and Release Verification | Pending |
+| BACK-02 | Phase 3 - Data Safety and Release Verification | Pending |
+| BACK-03 | Phase 3 - Data Safety and Release Verification | Pending |
+| UI-01 | Phase 3 - Data Safety and Release Verification | Pending |
+| TEST-01 | Phase 3 - Data Safety and Release Verification | Pending |
+| TEST-02 | Phase 3 - Data Safety and Release Verification | Pending |
+| TEST-03 | Phase 3 - Data Safety and Release Verification | Pending |
 
 **Coverage:**
 - v1 requirements: 19 total
-- Mapped to phases: 0
-- Unmapped: 19
+- Mapped to phases: 19
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-11-28*
-*Last updated: 2026-11-28 after Phase 2A scope definition*
+*Last updated: 2026-11-28 after initial roadmap creation*
