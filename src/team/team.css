@@ -1,0 +1,70 @@
+.team-page-header,
+.team-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.team-page-header { margin: 18px 0 20px; }
+.team-page-header h1 { margin: 0; }
+.team-page-header > div > p:last-child { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
+.team-toolbar { margin-bottom: 14px; color: var(--muted); font-size: 10px; }
+.team-search {
+  display: flex;
+  width: min(330px, 100%);
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+}
+.team-search input { width: 100%; border: 0; outline: 0; color: var(--text); background: transparent; }
+.team-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.team-card { padding: 17px; }
+.team-card-top { display: flex; align-items: center; justify-content: space-between; }
+.team-avatar { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; color: #72523f; background: #f1d0bd; font-weight: 750; }
+.team-avatar.alex { color: #456b97; background: #b9d1ef; }
+.team-status { padding: 4px 7px; border-radius: 12px; color: #39775f; background: #eaf6f0; font-size: 9px; }
+.team-status.invited { color: #8b744b; background: #fff3dc; }
+.team-card h2 { margin: 12px 0 3px; font-size: 13px; }
+.team-email { margin: 0; color: var(--muted); font-size: 10px; }
+.team-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 15px 0; }
+.team-details div { padding: 9px; border-radius: 7px; background: var(--hover); }
+.team-details dt { color: var(--muted); font-size: 8px; }
+.team-details dd { margin: 4px 0 0; font-size: 9px; }
+.team-task-summary { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid var(--border-soft); color: var(--muted); font-size: 9px; }
+.team-task-summary strong { color: var(--text); }
+.team-card-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.team-card-actions button { border: 0; color: var(--accent-strong); background: transparent; font: inherit; font-size: 9px; cursor: pointer; }
+.team-card-actions .danger-link { color: #bb625b; }
+.team-empty { padding: 38px; text-align: center; }
+.team-empty h2 { margin: 0; }
+.team-empty p { color: var(--muted); }
+.team-notice { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 9px 11px; border: 1px solid #bfe2d2; border-radius: 7px; color: #39775f; background: #eef8f3; }
+.team-notice button { border: 0; background: transparent; cursor: pointer; }
+.team-modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(16 26 42 / 48%); }
+.team-modal { width: min(480px, 100%); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 20px 60px rgb(16 26 42 / 22%); }
+.team-modal header { display: flex; align-items: flex-start; justify-content: space-between; padding: 17px 18px; border-bottom: 1px solid var(--border); }
+.team-modal header p { margin: 0 0 5px; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+.team-modal header h2 { margin: 0; }
+.team-modal header button { border: 0; color: var(--muted); background: transparent; font-size: 18px; cursor: pointer; }
+.team-modal form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 18px; }
+.team-modal form label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 9px; }
+.team-modal form input,
+.team-modal form select { height: 36px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--surface); }
+.team-form-error { grid-column: 1 / -1; margin: 0; color: #b95f57; font-size: 10px; }
+.team-modal form footer { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.team-confirmation { padding: 24px; text-align: center; }
+.team-confirmation h2 { margin: 0; }
+.team-confirmation p { color: var(--muted); line-height: 1.6; }
+.team-confirmation > div { display: flex; justify-content: center; gap: 8px; }
+.team-danger-button { height: 34px; border: 0; border-radius: 7px; color: #fff; background: #b95f57; font: inherit; cursor: pointer; }
+@media (max-width: 920px) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 580px) {
+  .team-page-header { align-items: flex-start; }
+  .team-toolbar { align-items: flex-start; flex-direction: column; }
+  .team-grid { grid-template-columns: 1fr; }
+  .team-modal form { grid-template-columns: 1fr; }
+}
