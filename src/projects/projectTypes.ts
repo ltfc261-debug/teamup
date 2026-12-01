@@ -34,7 +34,7 @@ export type Project = {
   currency?: 'INR' | 'USD'
   name: string
   clientName: string
-  clientContact: ProjectContact
+  clientContact?: ProjectContact
   description: string
   requirements: string
   category: ProjectCategory

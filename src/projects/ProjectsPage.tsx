@@ -90,8 +90,8 @@ function toFormValues(project?: Project, receivedAmount = 0): ProjectFormValues 
   return {
     name: project.name,
     clientName: project.clientName,
-    clientEmail: project.clientContact.email ?? '',
-    clientPhone: project.clientContact.phone ?? '',
+    clientEmail: project.clientContact?.email ?? '',
+    clientPhone: project.clientContact?.phone ?? '',
     description: project.description,
     requirements: project.requirements,
     category: project.category,
@@ -498,8 +498,8 @@ function ProjectDetails({
           <section className="panel project-detail-panel">
             <h2>Client contact</h2>
             <p className="detail-client-name">{project.clientName}</p>
-            {project.clientContact.email ? <a href={`mailto:${project.clientContact.email}`}>{project.clientContact.email}</a> : <p className="detail-muted">No email added.</p>}
-            {project.clientContact.phone ? <a href={`tel:${project.clientContact.phone}`}>{project.clientContact.phone}</a> : <p className="detail-muted">No phone added.</p>}
+            {project.clientContact?.email ? <a href={`mailto:${project.clientContact.email}`}>{project.clientContact.email}</a> : <p className="detail-muted">No email added.</p>}
+            {project.clientContact?.phone ? <a href={`tel:${project.clientContact.phone}`}>{project.clientContact.phone}</a> : <p className="detail-muted">No phone added.</p>}
           </section>
           <section className="panel project-detail-panel">
             <h2>Project finances</h2>

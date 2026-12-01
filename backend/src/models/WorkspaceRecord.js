@@ -22,7 +22,7 @@ const workspaceRecordSchema = new mongoose.Schema(
       required: true,
     },
   },
-  { timestamps: true, versionKey: false },
+  { timestamps: true, versionKey: false, minimize: false },
 )
 
 workspaceRecordSchema.index({ workspaceId: 1, resource: 1, recordId: 1 }, { unique: true })

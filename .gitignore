@@ -15,6 +15,33 @@ dist-ssr
 .env
 .env.*
 !.env.example
+!**/.env.example
+
+# Local credentials and private keys
+secrets/
+**/secrets/
+credentials/
+**/credentials/
+**/*credentials*.json
+**/*secrets*.json
+*.secret
+*.secrets
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Generated temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+coverage/
+.vite/
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*

@@ -34,8 +34,13 @@ app.use('/api/dashboard', (request, response, next) => {
 }, dashboardRoutes)
 
 app.use((error, _request, response, _next) => {
-  console.error('API request failed:', error.message)
-  response.status(500).json({ error: 'The request could not be completed.' })
+  const message = (error instanceof Error ? error.message : String(error))
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, '[redacted MongoDB URI]')
+  const status = Number.isInteger(error?.status) && error.status >= 400 && error.status < 600
+    ? error.status
+    : 500
+  console.error('API request failed:', message)
+  response.status(status).json({ error: message || 'Unknown API error.' })
 })
 
 try {
