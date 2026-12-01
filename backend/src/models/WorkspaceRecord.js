@@ -37,9 +37,6 @@ workspaceRecordSchema.index(
 )
 
 const collectionByResource = {
-  users: 'users',
-  workspaces: 'workspaces',
-  'workspace-members': 'workspaceMembers',
   'team-members': 'workspaceMembers',
   projects: 'projects',
   tasks: 'tasks',
@@ -51,7 +48,6 @@ const collectionByResource = {
   documents: 'documents',
   notifications: 'notifications',
   settings: 'workspaceSettings',
-  'audit-logs': 'auditLogs',
   'payment-schedules': 'transactions',
 }
 

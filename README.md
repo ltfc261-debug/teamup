@@ -12,26 +12,67 @@ npm install
 npm run dev
 ```
 
-Configure `backend/.env` from `backend/.env.example` with a MongoDB URI,
-workspace ObjectId, and allowed frontend origin. The local `.env` file is
-ignored by Git. Start the API from the repository root:
+Configure `backend/.env` from `backend/.env.example`. The backend requires
+`NODE_ENV`, `MONGODB_URI`, `MONGODB_DB_NAME`, and `CLIENT_ORIGIN`. Production
+also requires `PORT`, which Render supplies; set `NODE_ENV=production` in the
+Render service environment. The server binds to `0.0.0.0`. Keep the MongoDB URI
+in Render environment variables; never commit `backend/.env`. The local `.env`
+file is ignored by Git.
+
+Create the first owner account from an interactive terminal:
 
 ```sh
 npm --prefix backend install
+npm --prefix backend run create-user
 npm --prefix backend run dev
 ```
 
-`GET /api/health` reports backend and database connectivity. The API provides
-workspace-scoped CRUD at `/api/records/:resource` and dashboard metrics at
-`/api/dashboard/summary`. The Vite proxy is for local development; production
-requires a same-origin API proxy or equivalent deployment configuration.
+The provisioning command prompts for the account and workspace details and
+does not echo the password. To retain records from an existing workspace,
+provide its previous MongoDB ObjectId when prompted; leave it blank to create a
+new workspace. There is no public registration endpoint.
+
+`GET /api/health` reports backend and database connectivity. Login is handled
+by `/api/auth/login` and logout by `/api/auth/logout`. Protected API requests
+use an HttpOnly, expiring session cookie, a CSRF token for writes, and an
+`X-Workspace-Id` header that the backend checks against the authenticated
+user's MongoDB memberships on every request. `/api/records/:resource` and
+`/api/dashboard/summary` reject unauthenticated requests. The Vite proxy is for
+local development; production must serve the frontend over HTTPS and set
+`CLIENT_ORIGIN` to its exact origin.
+
+### Render environment
+
+Set these variables on the backend web service:
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `MONGODB_URI` | MongoDB connection URI stored as a secret |
+| `MONGODB_DB_NAME` | Database name |
+| `CLIENT_ORIGIN` | Exact HTTPS origin of the deployed frontend (no path or trailing slash) |
+| `PORT` | Provided automatically by Render |
+
+After deployment, run `npm run create-user` from the backend service shell to
+provision the first account. The password is prompted interactively and is
+never placed in source control or command arguments. To add another user to an
+existing workspace, run the command again and provide that workspace's
+ObjectId; that account is added with the `member` role.
+
+For a separately hosted frontend without a same-origin `/api` proxy, set the
+frontend build variable `VITE_API_BASE_URL` to the backend API URL ending in
+`/api` (for example, `https://teamup-api.example.com/api`). Set the backend
+`CLIENT_ORIGIN` to the exact frontend origin. Same-origin proxying is preferred
+when frontend and backend use different registrable domains, because browsers
+may block cross-site cookies.
 
 ## Persisted dashboard modules
 
 The Overview and Reports read project/task/financial records from the API.
 Projects, Tasks, Clients, Finance, Invoices, Calendar, Team, Documents
 metadata, and Settings use the API for their current CRUD/read flows. Records
-are scoped to the configured workspace ID. Task/project, client/project,
+are scoped to a workspace that the authenticated user belongs to.
+Task/project, client/project,
 invoice/client/project, payment/client/project/invoice, and calendar
 record references are checked within that workspace. Project deletion is
 blocked while tasks reference it; client deletion is blocked while invoices or
@@ -41,18 +82,18 @@ refunds must match an active receipt's currency and remaining refundable
 balance. API-backed pages refresh their records when a successful write emits
 the shared workspace data-change event.
 
-MongoDB collections are `users`, `workspaces`, `workspaceMembers`, `projects`,
+Authentication uses `authUsers`, `authWorkspaces`, `authMemberships`, and
+`authSessions`. Session tokens and passwords are stored only as cryptographic
+hashes. MongoDB collections for application records are `workspaceMembers`,
+`projects`,
 `tasks`, `clients`, `invoices`, `transactions`, `calendarEvents`, `documents`,
-`notifications`, `workspaceSettings`, and `auditLogs`. Payments, expenses, and
+`notifications`, and `workspaceSettings`. Payments, expenses, and
 payment schedules share `transactions`, distinguished by resource type.
 Invoice numbers are unique within a workspace.
 
 Business records use a generic MongoDB `Mixed` payload schema with workspace,
-resource, and record identifiers. It is not yet a complete production domain
-schema or a multi-tenant authorization system. The backend deliberately refuses
-to start with `NODE_ENV=production` until authentication and authorization are
-implemented. A configured workspace ID is not a substitute for user access
-control.
+resource, and record identifiers. Authentication records are stored in separate
+collections and are not exposed through generic record endpoints.
 
 ## Currency, dates, and migration
 
@@ -77,11 +118,12 @@ relying on file persistence.
 ```sh
 npm run lint
 npm run build
+npm --prefix backend test
 ```
 
-Run the backend separately with `npm --prefix backend run dev`. The MongoDB
-connection, CRUD routes, currency paise conversion, relationship checks,
-payment idempotency, refund limits, and invoice deletion protection were
-exercised against the configured database. The production-startup guard is
-intentional and should remain until authentication and workspace authorization
-are implemented.
+Run the backend separately with `npm --prefix backend run dev`. To run the
+MongoDB integration test, set `RUN_MONGODB_INTEGRATION_TESTS=1` in the
+environment and run `npm --prefix backend test`. It connects to a randomly
+named temporary database and drops only that database afterward; MongoDB
+credentials must have permission to create and drop databases. Do not point
+integration tests at a database containing application data.

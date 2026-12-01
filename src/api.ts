@@ -1,11 +1,66 @@
-const apiBase = '/api'
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export type AuthUser = {
+  id: string
+  email: string
+  displayName: string
+}
+
+export type WorkspaceAccess = {
+  id: string
+  name: string
+  role: 'owner' | 'admin' | 'member'
+}
+
+export type AuthSession = {
+  user: AuthUser
+  workspaces: WorkspaceAccess[]
+  csrfToken: string
+}
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+let activeWorkspaceId = ''
+let csrfToken = ''
+
+export function setApiAuthContext(context: { workspaceId: string; csrfToken: string }) {
+  activeWorkspaceId = context.workspaceId
+  csrfToken = context.csrfToken
+}
+
+export function clearApiAuthContext() {
+  activeWorkspaceId = ''
+  csrfToken = ''
+}
+
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  options: { workspace?: boolean; csrf?: boolean; notifySessionExpired?: boolean } = {},
+): Promise<T> {
   let response: Response
   try {
+    const headers = new Headers(init?.headers)
+    headers.set('Content-Type', 'application/json')
+    if (options.workspace !== false && activeWorkspaceId) {
+      headers.set('X-Workspace-Id', activeWorkspaceId)
+    }
+    const method = (init?.method || 'GET').toUpperCase()
+    if (options.csrf !== false && !['GET', 'HEAD', 'OPTIONS'].includes(method) && csrfToken) {
+      headers.set('X-CSRF-Token', csrfToken)
+    }
     response = await fetch(`${apiBase}${path}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      credentials: 'include',
+      headers,
     })
   } catch {
     throw new Error('Cannot reach the backend. Check that the backend server is running.')
@@ -13,13 +68,32 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: string } | null
-    throw new Error(body?.error || `Backend request failed (${response.status}).`)
+    if (response.status === 401 && options.notifySessionExpired !== false) {
+      window.dispatchEvent(new Event('teamup:session-expired'))
+    }
+    throw new ApiError(body?.error || `Backend request failed (${response.status}).`, response.status)
   }
-  if (init?.method && init.method !== 'GET') {
+  if (path.startsWith('/records/') && !['GET', 'HEAD'].includes((init?.method || 'GET').toUpperCase())) {
     window.dispatchEvent(new Event('teamup:data-changed'))
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
+}
+
+export function getAuthSession(): Promise<AuthSession> {
+  return request<AuthSession>('/auth/session', undefined, { workspace: false, csrf: false, notifySessionExpired: false })
+}
+
+export function signIn(email: string, password: string): Promise<AuthSession> {
+  return request<AuthSession>(
+    '/auth/login',
+    { method: 'POST', body: JSON.stringify({ email, password }) },
+    { workspace: false, csrf: false, notifySessionExpired: false },
+  )
+}
+
+export function signOut(): Promise<void> {
+  return request<void>('/auth/logout', { method: 'POST' }, { workspace: false, notifySessionExpired: false })
 }
 
 export function listRecords<T>(resource: string): Promise<T[]> {

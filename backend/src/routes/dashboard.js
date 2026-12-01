@@ -1,14 +1,13 @@
 import { Router } from 'express'
-import { getWorkspaceId } from '../config/database.js'
 import { modelForResource } from '../models/WorkspaceRecord.js'
 
 const router = Router()
 
-router.get('/summary', async (_request, response) => {
+router.get('/summary', async (request, response) => {
   const resources = ['projects', 'tasks', 'payments', 'expenses', 'invoices']
   const records = (await Promise.all(resources.map((resource) => modelForResource(resource)
-    .find({ workspaceId: getWorkspaceId(), resource }).lean()))).flat()
-  const workspaceId = getWorkspaceId()
+    .find({ workspaceId: request.workspaceId, resource }).lean()))).flat()
+  const workspaceId = request.workspaceId
   const activityResources = ['projects', 'tasks', 'payments', 'expenses', 'invoices', 'clients', 'calendar-events', 'team-members', 'documents']
   const [activityRecords, notificationRecords] = await Promise.all([
     Promise.all(activityResources.map((resource) => modelForResource(resource)

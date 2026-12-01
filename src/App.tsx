@@ -10,12 +10,21 @@ import TeamPage from './team/TeamPage'
 import DocumentsPage from './documents/DocumentsPage'
 import SettingsPage from './settings/SettingsPage'
 import {
+  ApiError,
+  clearApiAuthContext,
+  getAuthSession,
   getDashboardSummary,
+  setApiAuthContext,
+  signIn,
+  signOut,
   updateRecord,
+  type AuthSession,
   type DashboardNotification,
   type DashboardSummary,
+  type WorkspaceAccess,
 } from './api'
 import { formatCurrency, formatDate as formatAppDate } from './utils/formatting'
+import LoginPage from './auth/LoginPage'
 import './App.css'
 
 type IconName =
@@ -108,6 +117,15 @@ function activityInitials(actor: string) {
   return parts.slice(0, 2).map((part) => part[0].toUpperCase()).join('') || 'TU'
 }
 
+function userInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return parts.slice(0, 2).map((part) => part[0].toUpperCase()).join('') || 'TU'
+}
+
+function firstName(name: string) {
+  return name.trim().split(/\s+/)[0] || 'there'
+}
+
 const iconPaths: Record<IconName, ReactNode> = {
   overview: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="4" rx="1.5" /><rect x="13.5" y="10.5" width="7" height="10" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /></>,
   projects: <><path d="M3 7.5h7l2 2h9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M3 7.5v-2a2 2 0 0 1 2-2h4l2 2h5" /></>,
@@ -152,6 +170,118 @@ function Icon({ name, size = 20, className }: { name: IconName; size?: number; c
 }
 
 function App() {
+  const [session, setSession] = useState<AuthSession | null>(null)
+  const [workspaceId, setWorkspaceId] = useState('')
+  const [authStatus, setAuthStatus] = useState<'loading' | 'signed-in' | 'signed-out'>('loading')
+  const [authError, setAuthError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const expireSession = () => {
+      clearApiAuthContext()
+      setSession(null)
+      setWorkspaceId('')
+      setAuthError('Your session expired. Sign in again.')
+      setAuthStatus('signed-out')
+    }
+
+    window.addEventListener('teamup:session-expired', expireSession)
+    getAuthSession()
+      .then((currentSession) => {
+        if (!active) return
+        const workspace = currentSession.workspaces[0]
+        if (!workspace) {
+          setAuthError('This account has no workspace access. Contact your workspace administrator.')
+          setAuthStatus('signed-out')
+          return
+        }
+        setApiAuthContext({ workspaceId: workspace.id, csrfToken: currentSession.csrfToken })
+        setSession(currentSession)
+        setWorkspaceId(workspace.id)
+        setAuthStatus('signed-in')
+      })
+      .catch((cause: unknown) => {
+        if (!active) return
+        clearApiAuthContext()
+        if (!(cause instanceof ApiError && cause.status === 401)) {
+          setAuthError(cause instanceof Error ? cause.message : 'Could not verify your session.')
+        }
+        setAuthStatus('signed-out')
+      })
+
+    return () => {
+      active = false
+      window.removeEventListener('teamup:session-expired', expireSession)
+    }
+  }, [])
+
+  const handleLogin = async (email: string, password: string) => {
+    const nextSession = await signIn(email, password)
+    const workspace = nextSession.workspaces[0]
+    if (!workspace) throw new Error('This account has no workspace access. Contact your workspace administrator.')
+    setApiAuthContext({ workspaceId: workspace.id, csrfToken: nextSession.csrfToken })
+    setSession(nextSession)
+    setWorkspaceId(workspace.id)
+    setAuthError('')
+    setAuthStatus('signed-in')
+  }
+
+  const handleLogout = async () => {
+    try {
+      await signOut()
+    } catch (cause) {
+      if (!(cause instanceof ApiError && cause.status === 401)) {
+        throw cause
+      }
+    }
+    clearApiAuthContext()
+    setSession(null)
+    setWorkspaceId('')
+    setAuthError('')
+    setAuthStatus('signed-out')
+  }
+
+  const changeWorkspace = (nextWorkspaceId: string) => {
+    const workspace = session?.workspaces.find((candidate) => candidate.id === nextWorkspaceId)
+    if (!session || !workspace) return
+    setApiAuthContext({ workspaceId: workspace.id, csrfToken: session.csrfToken })
+    setWorkspaceId(workspace.id)
+  }
+
+  if (authStatus === 'loading') {
+    return <main aria-live="polite" className="auth-page"><p role="status">Checking your Team UP session…</p></main>
+  }
+  if (authStatus !== 'signed-in' || !session) {
+    return <LoginPage initialError={authError} onLogin={handleLogin} />
+  }
+
+  const activeWorkspace = session.workspaces.find((workspace) => workspace.id === workspaceId)
+  if (!activeWorkspace) {
+    return <LoginPage initialError="This account has no workspace access. Contact your workspace administrator." onLogin={handleLogin} />
+  }
+
+  return (
+    <DashboardApp
+      activeWorkspace={activeWorkspace}
+      key={workspaceId}
+      onLogout={handleLogout}
+      onWorkspaceChange={changeWorkspace}
+      session={session}
+    />
+  )
+}
+
+function DashboardApp({
+  session,
+  activeWorkspace,
+  onWorkspaceChange,
+  onLogout,
+}: {
+  session: AuthSession
+  activeWorkspace: WorkspaceAccess
+  onWorkspaceChange: (workspaceId: string) => void
+  onLogout: () => Promise<void>
+}) {
   const [activePage, setActivePage] = useState('Overview')
   const [projectToOpenFromTask, setProjectToOpenFromTask] = useState<string | null>(null)
   const [taskToOpenFromCalendar, setTaskToOpenFromCalendar] = useState<string | null>(null)
@@ -163,6 +293,7 @@ function App() {
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)
   const [isNotificationOpen, setIsNotificationOpen] = useState(false)
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [dashboard, setDashboard] = useState<DashboardSummary>({
     projects: 0,
@@ -255,6 +386,15 @@ function App() {
     if (page !== 'Invoices') setInvoiceToOpen(null)
     setActivePage(page)
     setIsMobileNavOpen(false)
+  }
+
+  const handleLogoutClick = async () => {
+    setLogoutError('')
+    try {
+      await onLogout()
+    } catch (cause) {
+      setLogoutError(cause instanceof Error ? cause.message : 'Could not sign out.')
+    }
   }
 
   const openNewProject = () => {
@@ -391,17 +531,32 @@ function App() {
           <button
             aria-expanded={isWorkspaceMenuOpen}
             className="workspace-switcher"
-            aria-label="Current workspace: Team UP Studio"
+            aria-label={`Current workspace: ${activeWorkspace.name}`}
             onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
           >
-            <span className="workspace-avatar">T</span>
-            <span className="workspace-copy"><strong>Team UP Studio</strong><small>Private workspace</small></span>
+            <span className="workspace-avatar">{activeWorkspace.name.charAt(0).toUpperCase()}</span>
+            <span className="workspace-copy"><strong>{activeWorkspace.name}</strong><small>{activeWorkspace.role} workspace</small></span>
             <Icon name="chevron" size={16} className="workspace-chevron" />
           </button>
           {isWorkspaceMenuOpen && (
             <div className="workspace-menu">
-              <button onClick={() => { setIsWorkspaceMenuOpen(false); selectPage('Settings') }}><span className="workspace-menu-avatar">T</span><span><strong>Team UP Studio</strong><small>Active workspace</small></span><span>✓</span></button>
-              <button onClick={() => { setIsWorkspaceMenuOpen(false); selectPage('Team') }}>Manage workspace members</button>
+              {session.workspaces.map((workspace) => (
+                <button
+                  aria-pressed={workspace.id === activeWorkspace.id}
+                  key={workspace.id}
+                  onClick={() => {
+                    setIsWorkspaceMenuOpen(false)
+                    onWorkspaceChange(workspace.id)
+                  }}
+                >
+                  <span className="workspace-menu-avatar">{workspace.name.charAt(0).toUpperCase()}</span>
+                  <span><strong>{workspace.name}</strong><small>{workspace.role}</small></span>
+                  {workspace.id === activeWorkspace.id && <span aria-label="Active workspace">✓</span>}
+                </button>
+              ))}
+              {logoutError && <p role="alert">{logoutError}</p>}
+              <button onClick={() => { setIsWorkspaceMenuOpen(false); selectPage('Team') }}>View team directory</button>
+              <button onClick={() => { void handleLogoutClick() }}>Sign out</button>
             </div>
           )}
         </div>
@@ -434,10 +589,9 @@ function App() {
             <p>Your shared space for great work.</p>
             <button onClick={() => selectPage('Team')}>Meet your team <Icon name="chevron" size={14} /></button>
           </div>
-          <button className="partner-profile" onClick={() => selectPage('Team')} aria-label="View partner profiles">
-            <span className="avatar avatar-jordan">JM</span>
-            <span className="avatar avatar-alex">AL</span>
-            <span className="partner-copy"><strong>Jordan &amp; Alex</strong><small>2 partners</small></span>
+          <button className="partner-profile" onClick={() => selectPage('Team')} aria-label={`View ${session.user.displayName} profile`}>
+            <span className="avatar avatar-jordan">{userInitials(session.user.displayName)}</span>
+            <span className="partner-copy"><strong>{session.user.displayName}</strong><small>{session.user.email}</small></span>
             <Icon name="chevron" size={16} className="profile-chevron" />
           </button>
         </div>
@@ -522,7 +676,7 @@ function App() {
                 </div>
               )}
             </div>
-            <button className="topbar-avatar" aria-label="Open Jordan Miller profile" onClick={() => selectPage('Team')}>JM<span className="online-indicator" /></button>
+            <button className="topbar-avatar" aria-label={`Signed in as ${session.user.displayName}`} onClick={() => selectPage('Team')}>{userInitials(session.user.displayName)}<span className="online-indicator" /></button>
           </div>
         </header>
 
@@ -533,7 +687,7 @@ function App() {
             <section className="welcome-row">
               <div>
                 <p className="eyebrow">{formatAppDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-                <h1>Good morning, Jordan <span className="wave" aria-hidden="true">✦</span></h1>
+                <h1>Good morning, {firstName(session.user.displayName)} <span className="wave" aria-hidden="true">✦</span></h1>
                 <p className="welcome-subtitle">Here’s what’s happening across your studio today.</p>
               </div>
               <button className="primary-button" onClick={openNewProject}><span>＋</span> New project</button>
