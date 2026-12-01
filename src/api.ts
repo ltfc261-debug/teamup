@@ -1,4 +1,7 @@
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+const apiBase = configuredApiBase
+  ? `${configuredApiBase.replace(/\/api$/i, '')}/api`
+  : '/api'
 
 export type AuthUser = {
   id: string

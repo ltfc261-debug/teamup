@@ -50,7 +50,7 @@ Set these variables on the backend web service:
 | `NODE_ENV` | `production` |
 | `MONGODB_URI` | MongoDB connection URI stored as a secret |
 | `MONGODB_DB_NAME` | Database name |
-| `CLIENT_ORIGIN` | Exact HTTPS origin of the deployed frontend (no path or trailing slash) |
+| `CLIENT_ORIGIN` | `https://teamup-2417oi4i-ltfc261-4709.vercel.app` (exact HTTPS frontend origin, no path or trailing slash) |
 | `PORT` | Provided automatically by Render |
 
 After deployment, run `npm run create-user` from the backend service shell to
@@ -60,9 +60,11 @@ existing workspace, run the command again and provide that workspace's
 ObjectId; that account is added with the `member` role.
 
 For a separately hosted frontend without a same-origin `/api` proxy, set the
-frontend build variable `VITE_API_BASE_URL` to the backend API URL ending in
-`/api` (for example, `https://teamup-api.example.com/api`). Set the backend
-`CLIENT_ORIGIN` to the exact frontend origin. Same-origin proxying is preferred
+frontend build variable `VITE_API_BASE_URL` to the backend origin, with or
+without the `/api` suffix (for example, `https://teamup-tfsr.onrender.com` or
+`https://teamup-tfsr.onrender.com/api`). The frontend normalizes either value
+to the `/api` prefix used by the backend. Set the backend `CLIENT_ORIGIN` to
+the exact frontend origin. Same-origin proxying is preferred
 when frontend and backend use different registrable domains, because browsers
 may block cross-site cookies.
 
